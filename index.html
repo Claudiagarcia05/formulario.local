@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alta en Tienda Online</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Alta en Tienda Online</h1>
+        <form id="registrationForm" class="form">
+            <div class="form-group">
+                <label for="nombre">Nombre</label>
+                <input type="text" id="nombre" class="form-input">
+                <span class="error-message">Debe comenzar con mayúscula y contener solo letras</span>
+            </div>
+            
+            <div class="form-group">
+                <label for="apellidos">Apellidos</label>
+                <input type="text" id="apellidos" class="form-input">
+                <span class="error-message">Máximo dos apellidos separados por espacio, cada uno comenzando con mayúscula</span>
+            </div>
+            
+            <div class="form-group">
+                <label for="dni">DNI/NIE</label>
+                <input type="text" id="dni" class="form-input">
+                <span class="error-message">Formato válido: 12345678A (DNI) o X1234567A (NIE)</span>
+            </div>
+            
+            <div class="form-group">
+                <label for="fechaNacimiento">Fecha de Nacimiento</label>
+                <input type="text" id="fechaNacimiento" class="form-input" placeholder="DD/MM/AAAA">
+                <span class="error-message">Formato: DD/MM/AAAA</span>
+            </div>
+            
+            <div class="form-group">
+                <label for="codigoPostal">Código Postal</label>
+                <input type="text" id="codigoPostal" class="form-input">
+                <span class="error-message">5 dígitos numéricos</span>
+            </div>
+            
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" class="form-input">
+                <span class="error-message">Formato de email válido</span>
+            </div>
+            
+            <div class="form-group">
+                <label for="telefonoFijo">Teléfono Fijo</label>
+                <input type="text" id="telefonoFijo" class="form-input">
+                <span class="error-message">9 dígitos comenzando por 9 o 8</span>
+            </div>
+            
+            <div class="form-group">
+                <label for="telefonoMovil">Teléfono Móvil</label>
+                <input type="text" id="telefonoMovil" class="form-input">
+                <span class="error-message">9 dígitos comenzando por 6 o 7</span>
+            </div>
+            
+            <div class="form-group">
+                <label for="iban">IBAN</label>
+                <input type="text" id="iban" class="form-input">
+                <span class="error-message">Formato: ESXX XXXX XXXX XX XXXXXXXXXX</span>
+            </div>
+            
+            <div class="form-group">
+                <label for="tarjetaCredito">Tarjeta de Crédito</label>
+                <input type="text" id="tarjetaCredito" class="form-input">
+                <span class="error-message">16 dígitos, puede tener espacios cada 4 dígitos</span>
+            </div>
+            
+            <div class="form-group">
+                <label for="password">Contraseña</label>
+                <input type="password" id="password" class="form-input">
+                <span class="error-message">Mínimo 12 caracteres, con letras, números y un carácter especial</span>
+            </div>
+            
+            <div class="form-group">
+                <label for="repetirPassword">Repetir Contraseña</label>
+                <input type="password" id="repetirPassword" class="form-input">
+                <span class="error-message">Las contraseñas deben coincidir</span>
+            </div>
+            
+            <!-- Botones originales -->
+            <div class="button-group">
+                <button type="button" id="guardarBtn" class="btn btn-primary">GUARDAR</button>
+                <button type="button" id="recuperarBtn" class="btn btn-secondary">RECUPERAR</button>
+            </div>
+            
+            <!-- Nuevos botones para la práctica -->
+            <div class="button-group">
+                <button type="button" id="obtenerJsonBtn" class="btn btn-info">Obtener desde .json (GET .json)</button>
+                <button type="button" id="publicarPhpBtn" class="btn btn-info">Publicar en .php (POST)</button>
+                <button type="button" id="obtenerPhpBtn" class="btn btn-info">Obtener desde .php (GET .php)</button>
+                <button type="button" id="publicarDbBtn" class="btn btn-info">Publicar base de datos (POST + SQL)</button>
+                <button type="button" id="obtenerDbBtn" class="btn btn-info">Obtener base de datos (GET + SQL)</button>
+            </div>
+        </form>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>

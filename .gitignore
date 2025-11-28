@@ -1,0 +1,13 @@
+# Ignorar archivos temporales y de sistema
+.DS_Store
+Thumbs.db
+*.tmp
+*.temp
+
+# Ignorar logs y archivos de configuración local
+*.log
+.env
+config.local.php
+
+# Ignorar node_modules si tuvieras
+node_modules/
