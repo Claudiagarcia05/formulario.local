@@ -1,21 +1,18 @@
 <?php
 
-    $servername = "localhost";
-    $username = "usuario_tienda";
-    $password = "1979";
-    $dbname = "tienda_online";
+    $servidor = "localhost";
+    $usuario = "usuario_tienda";
+    $contrasena = "1979";
+    $basededatos = "tienda_online";
 
-    // Crear conexión
-    $conn = new mysqli($servername, $username, $password, $dbname);
+    $conexion = new mysqli($servidor, $usuario, $contrasena, $basededatos);
 
-    // Verificar conexión
-    if ($conn->connect_error) {
-        die("Conexión fallida: " . $conn->connect_error);
+    if ($conexion->connect_error) {
+        die("Conexión fallida: " . $conexion->connect_error);
     }
-    echo "Conexión exitosa a la base de datos 'tienda_online'";
+    echo "Conexión exitosa a la base de datos 'tienda_online'<br>";
 
-    // Verificar tabla
-    $sql = "CREATE TABLE IF NOT EXISTS usuarios (
+    $sql_crear_tabla = "CREATE TABLE IF NOT EXISTS usuarios (
         dni VARCHAR(9) PRIMARY KEY,
         nombre VARCHAR(50) NOT NULL,
         apellido VARCHAR(100) NOT NULL,
@@ -30,12 +27,27 @@
         fecha_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )";
 
-    if ($conn->query($sql) === TRUE) {
-        echo "<br>Tabla 'usuarios' creada/verificada correctamente";
+    if ($conexion->query($sql_crear_tabla) === TRUE) {
+        echo "Tabla 'usuarios' creada/verificada correctamente<br>";
+        
+        $sql_verificar = "SELECT COUNT(*) as total FROM usuarios";
+        $resultado = $conexion->query($sql_verificar);
+        $fila = $resultado->fetch_assoc();
+        
+        if ($fila['total'] == 0) {
+            $sql_insertar = "INSERT INTO usuarios (dni, nombre, apellido, fecha_nacimiento, codigo_postal, email, telefono_fijo, telefono_movil, tarjeta_credito, iban, contraseña) 
+                           VALUES ('12345678X', 'Pepe', 'López Pérez', '22/09/2000', '35500', 'pepe@gmail.com', '928666666', '666999666', '4539955085883327', 'ES7921000813610123456789', 'Pepe1234567890')";
+            
+            if ($conexion->query($sql_insertar) === TRUE) {
+                echo "Datos de ejemplo insertados correctamente<br>";
+            } else {
+                echo "Error insertando datos: " . $conexion->error . "<br>";
+            }
+        }
     } else {
-        echo "<br>Error creando tabla: " . $conn->error;
+        echo "Error creando tabla: " . $conexion->error . "<br>";
     }
 
-    $conn->close();
+    $conexion->close();
 
 ?>

@@ -1,462 +1,111 @@
-// Objeto con validaciones usando expresiones regulares
-const validaciones = {
-    nombre: {
-        regex: /^[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+$/,
-        mensaje: 'Debe comenzar con mayúscula y contener solo letras'
-    },
-    apellidos: {
-        regex: /^[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?: [A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)?$/,
-        mensaje: 'Máximo dos apellidos separados por espacio, cada uno comenzando con mayúscula'
-    },
-    dni: {
-        regex: /^[0-9]{8}[A-Z]$|^[XYZ][0-9]{7}[A-Z]$/i,
-        mensaje: 'Formato válido: 12345678A o X1234567A',
-        validar(v) {
-            if (!this.regex.test(v)) return false;
-            const letras = 'TRWAGMYFPDXBNJZSQVHLCKE';
-            let num = /^[0-9]/.test(v) ? v.slice(0,8) : 'XYZ'.indexOf(v[0].toUpperCase()) + v.slice(1,8);
-            return letras[num % 23] === v[8].toUpperCase();
-        }
-    },
-    fechaNacimiento: {
-        regex: /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/(19|20)\d{2}$/,
-        mensaje: 'Formato: DD/MM/AAAA',
-        validar(v) {
-            if (!this.regex.test(v)) return false;
-            const [d,m,a] = v.split('/').map(Number);
-            const fecha = new Date(a, m - 1, d);
-            return fecha.getDate() === d && fecha.getMonth() === m - 1 && fecha <= new Date();
-        }
-    },
-    codigoPostal: { 
-        regex: /^(0[1-9]|[1-4][0-9]|5[0-2])\d{3}$/, 
-        mensaje: '5 dígitos numéricos' 
-    },
-    email: { 
-        regex: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, 
-        mensaje: 'Formato de email válido' 
-    },
-    telefonoFijo: { 
-        regex: /^[98]\d{8}$/, 
-        mensaje: '9 dígitos comenzando por 9 o 8' 
-    },
-    telefonoMovil: { 
-        regex: /^[67]\d{8}$/, 
-        mensaje: '9 dígitos comenzando por 6 o 7' 
-    },
-    iban: {
-        regex: /^ES\d{2}( \d{4}){2} \d{2} \d{10}$|^ES\d{22}$/,
-        mensaje: 'Formato: ESXX XXXX XXXX XX XXXXXXXXXX',
-        validar(v) { return /^ES\d{22}$/.test(v.replace(/\s/g,'')); }
-    },
-    tarjetaCredito: {
-        regex: /^(\d{4}\s?){4}$/,
-        mensaje: '16 dígitos, puede tener espacios',
-        validar(v) { return v.replace(/\s/g,'').length === 16; }
-    },
-    password: {
-        regex: /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*()_\-{}\[\]|<>,.?/]).{12,}$/,
-        mensaje: 'Mínimo 12 caracteres, con letras, números y especial'
-    }
+const validaciones={
+    nombre:{expReg:/^[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+$/,msg:'Debe comenzar con mayúscula y solo letras'},
+    apellidos:{expReg:/^[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?: [A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)?$/,msg:'Máximo dos apellidos con mayúscula'},
+    dni:{expReg:/^[0-9]{8}[A-Z]$|^[XYZ][0-9]{7}[A-Z]$/i,msg:'Formato DNI',
+        validar(v){if(!this.expReg.test(v))return false;const l='TRWAGMYFPDXBNJZSQVHLCKE',n=/^[0-9]/.test(v)?v.slice(0,8):'XYZ'.indexOf(v[0].toUpperCase())+v.slice(1,8);return l[n%23]===v[8].toUpperCase();}},
+    fechaNacimiento:{expReg:/^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/(19|20)\d{2}$/,msg:'Formato: DD/MM/AAAA',
+        validar(v){if(!this.expReg.test(v))return false;const[d,m,a]=v.split('/').map(Number),f=new Date(a,m-1,d);return f.getDate()===d&&f.getMonth()===m-1&&f<=new Date();}},
+    codigoPostal:{expReg:/^(0[1-9]|[1-4][0-9]|5[0-2])\d{3}$/,msg:'CP incorrecto'},
+    email:{expReg:/^[^\s@]+@[^\s@]+\.[^\s@]+$/,msg:'Email inválido'},
+    telefonoFijo:{expReg:/^[98]\d{8}$/,msg:'Tel fijo inválido'},
+    telefonoMovil:{expReg:/^[67]\d{8}$/,msg:'Tel móvil inválido'},
+    iban:{expReg:/^ES\d{2}( \d{4}){2} \d{2} \d{10}$|^ES\d{22}$/,msg:'IBAN incorrecto',
+        validar:v=>/^ES\d{22}$/.test(v.replace(/\s/g,''))},
+    tarjetaCredito:{expReg:/^(\d{4}\s?){4}$/,msg:'Tarjeta inválida',
+        validar:v=>v.replace(/\s/g,'').length===16},
+    password:{expReg:/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{12,}$/,msg:'Password débil'}
 };
 
-// Configuración inicial
-const formulario = document.querySelector('#registrationForm');
-const campos = Object.keys(validaciones);
-const botones = {
-    guardar: document.querySelector('#guardarBtn'),
-    recuperar: document.querySelector('#recuperarBtn')
+const f=document.querySelector('#registrationForm'),campos=Object.keys(validaciones),
+cfg={urlJson:'datos.json',urlPhp:'procesar.php',urlBD:'basedatos.php'},
+q=s=>document.querySelector(s);
+
+const msg=(m,t='info')=>{
+    document.querySelectorAll('.status-message').forEach(e=>e.remove());
+    const d=document.createElement('div');d.className=`status-message status-${t}`;d.textContent=m;f.after(d);
+    setTimeout(()=>d.remove(),5000);
 };
 
-// Configuración de URLs del servidor (ajustar según la configuración del servidor)
-const serverConfig = {
-    jsonUrl: 'datos.json',
-    phpUrl: 'procesar.php',
-    dbUrl: 'basedatos.php'
+const limpiar=()=>{
+    document.querySelectorAll('.form-input').forEach(c=>c.value='');
+    document.querySelectorAll('.valid,.invalid,.error-message').forEach(e=>e.classList.remove('valid','invalid','show'));
 };
 
-// Función para mostrar mensajes de estado
-const mostrarMensaje = (mensaje, tipo = 'info') => {
-    // Eliminar mensajes anteriores
-    const mensajesAnteriores = document.querySelectorAll('.status-message');
-    mensajesAnteriores.forEach(msg => msg.remove());
-    
-    // Crear nuevo mensaje
-    const mensajeElemento = document.createElement('div');
-    mensajeElemento.className = `status-message status-${tipo}`;
-    mensajeElemento.textContent = mensaje;
-    
-    // Insertar después del formulario
-    formulario.parentNode.insertBefore(mensajeElemento, formulario.nextSibling);
-    
-    // Auto-eliminar después de 5 segundos
-    setTimeout(() => {
-        if (mensajeElemento.parentNode) {
-            mensajeElemento.parentNode.removeChild(mensajeElemento);
-        }
-    }, 5000);
+const actualizar=(c,val,m)=>{const e=c.parentNode.querySelector('.error-message');c.classList.toggle('valid',val);
+    c.classList.toggle('invalid',!val);e.textContent=val?'':m;e.classList.toggle('show',!val);};
+
+const validarCampo=id=>{
+    const c=q('#'+id),v=c.value.trim(),r=validaciones[id];
+    if(id==='repetirPassword'){const ok=v===q('#password').value&&v!=='';return actualizar(c,ok,'No coinciden'),ok;}
+    if(!r)return actualizar(c,false,'Error interno'),false;
+    const ok=r.validar?r.validar(v):r.expReg.test(v);return actualizar(c,ok,r.msg),ok;
 };
 
-// Función para limpiar el formulario
-const limpiarFormulario = () => {
-    document.querySelectorAll('.form-input').forEach(campo => {
-        campo.value = '';
-        campo.classList.remove('valid', 'invalid');
+const validarTodo=()=>campos.every(validarCampo)&&validarCampo('repetirPassword');
+
+const preparar=()=>({nombre:nombre.value,apellido:apellidos.value,dni:dni.value,fecha:fechaNacimiento.value,
+    cp:codigoPostal.value,correo:email.value,teléfono:telefonoFijo.value,móvil:telefonoMovil.value,
+    tarjeta:tarjetaCredito.value.replace(/\s/g,''),iban:iban.value.replace(/\s/g,''),contraseña:password.value});
+
+const poblar=d=>{
+    const m={nombre:'nombre',apellido:'apellidos',dni:'dni',fecha:'fechaNacimiento',cp:'codigoPostal',
+        correo:'email',teléfono:'telefonoFijo',móvil:'telefonoMovil',tarjeta:'tarjetaCredito',iban:'iban',contraseña:'password'};
+    for(const[k,id]of Object.entries(m))if(q('#'+id)&&d[k])q('#'+id).value=d[k],setTimeout(()=>validarCampo(id),50);
+    if(d.contraseña)repetirPassword.value=d.contraseña,setTimeout(()=>validarCampo('repetirPassword'),50);
+};
+
+const enviar=async(url,body)=>{
+    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    return r.json();
+};
+
+document.addEventListener('DOMContentLoaded',()=>{
+    [...campos,'repetirPassword'].forEach(id=>{
+        const c=q('#'+id);c?.addEventListener('blur',()=>validarCampo(id));
+        c?.addEventListener('input',()=>c.classList.remove('valid','invalid'));
     });
-    document.querySelectorAll('.error-message').forEach(error => {
-        error.classList.remove('show');
-    });
-};
 
-// Función para actualizar estado visual del campo
-const actualizarEstadoCampo = (campo, esValido, mensaje) => {
-    const error = campo.parentNode.querySelector('.error-message');
-    campo.classList.toggle('valid', esValido);
-    campo.classList.toggle('invalid', !esValido);
-    error.textContent = esValido ? '' : mensaje;
-    error.classList.toggle('show', !esValido);
-};
-
-// Validar campo individual
-const validarCampo = (id) => {
-    const campo = document.querySelector(`#${id}`);
-    const valor = campo.value.trim();
-    
-    if (id === 'repetirPassword') {
-        const esValido = valor === document.querySelector('#password').value && valor !== '';
-        actualizarEstadoCampo(campo, esValido, 'Las contraseñas deben coincidir');
-        return esValido;
-    }
-    
-    const regla = validaciones[id];
-    const esValido = regla.validar ? regla.validar(valor) : regla.regex.test(valor);
-    actualizarEstadoCampo(campo, esValido, regla.mensaje);
-    return esValido;
-};
-
-// Validar formulario completo
-const validarFormularioCompleto = () => {
-    const todosValidos = campos.every(validarCampo) && validarCampo('repetirPassword');
-    
-    if (todosValidos) {
-        document.querySelectorAll('.form-input').forEach(campo => {
-            campo.classList.add('valid');
-            campo.classList.remove('invalid');
-        });
-    }
-    
-    return todosValidos;
-};
-
-// Crear objeto JSON con datos del formulario
-const obtenerDatosFormulario = () => {
-    const datos = {};
-    campos.forEach(id => datos[id] = document.querySelector(`#${id}`).value.trim());
-    datos.repetirPassword = document.querySelector('#repetirPassword').value.trim();
-    return datos;
-};
-
-// Función para preparar datos según el formato requerido
-const prepararDatosParaServidor = () => {
-    return {
-        "nombre": document.querySelector('#nombre').value.trim(),
-        "apellido": document.querySelector('#apellidos').value.trim(),
-        "dni": document.querySelector('#dni').value.trim(),
-        "fecha": document.querySelector('#fechaNacimiento').value.trim(),
-        "cp": document.querySelector('#codigoPostal').value.trim(),
-        "correo": document.querySelector('#email').value.trim(),
-        "teléfono": document.querySelector('#telefonoFijo').value.trim(),
-        "móvil": document.querySelector('#telefonoMovil').value.trim(),
-        "tarjeta": document.querySelector('#tarjetaCredito').value.replace(/\s/g, ''),
-        "iban": document.querySelector('#iban').value.replace(/\s/g, ''),
-        "contraseña": document.querySelector('#password').value.trim()
+    q('#guardarBtn').onclick=()=>{
+        if(!validarTodo())return msg('Corrige errores','error');
+        const u=preparar(),us=JSON.parse(localStorage.getItem('usuariosTienda')||'[]');
+        if(us.some(x=>x.correo===u.correo))return msg('Email repetido','error');
+        us.push(u);localStorage.setItem('usuariosTienda',JSON.stringify(us));limpiar();msg('Guardado','success');
     };
-};
 
-// Función para poblar el formulario con datos recibidos
-const poblarFormularioConDatos = (datos) => {
-    // Mapeo de campos del servidor a campos del formulario
-    const mapeoCampos = {
-        "nombre": "nombre",
-        "apellido": "apellidos",
-        "dni": "dni",
-        "fecha": "fechaNacimiento",
-        "cp": "codigoPostal",
-        "correo": "email",
-        "teléfono": "telefonoFijo",
-        "móvil": "telefonoMovil",
-        "tarjeta": "tarjetaCredito",
-        "iban": "iban",
-        "contraseña": "password"
+    q('#recuperarBtn').onclick=()=>{
+        const us=JSON.parse(localStorage.getItem('usuariosTienda')||'[]');if(!us.length)return msg('Sin datos');
+        poblar(us.at(-1));msg('Recuperado','success');
     };
-    
-    Object.entries(mapeoCampos).forEach(([claveServidor, idCampo]) => {
-        const campo = document.querySelector(`#${idCampo}`);
-        if (campo && datos[claveServidor]) {
-            campo.value = datos[claveServidor];
-            // Validar campo después de asignar valor
-            setTimeout(() => validarCampo(idCampo), 100);
-        }
-    });
-    
-    // También poblar repetir contraseña
-    const repetirPassword = document.querySelector('#repetirPassword');
-    if (repetirPassword && datos.contraseña) {
-        repetirPassword.value = datos.contraseña;
-        setTimeout(() => validarCampo('repetirPassword'), 100);
-    }
-};
 
-// Guardar en localStorage
-const guardarDatos = () => {
-    if (!validarFormularioCompleto()) {
-        alert('Corrige los errores antes de guardar.');
-        return;
-    }
+    q('#obtenerJsonBtn').onclick=async()=>{
+        try{msg('Cargando JSON...');const r=await fetch(cfg.urlJson);poblar(await r.json());msg('OK');}
+        catch(e){msg(e.message,'error');}
+    };
 
-    const usuario = obtenerDatosFormulario();
-    const usuarios = JSON.parse(localStorage.getItem('usuariosTienda') || '[]');
-    
-    if (usuarios.some(u => u.email === usuario.email)) {
-        alert('Email ya registrado.');
-        return;
-    }
-    
-    usuarios.push(usuario);
-    localStorage.setItem('usuariosTienda', JSON.stringify(usuarios));
-    
-    formulario.reset();
-    document.querySelectorAll('.form-input').forEach(campo => campo.classList.remove('valid', 'invalid'));
-    document.querySelectorAll('.error-message').forEach(error => error.classList.remove('show'));
-    
-    alert('Datos guardados correctamente en localStorage.');
-    console.log('Usuario guardado:', usuario);
-    console.log('Total usuarios:', usuarios.length);
-};
+    q('#publicarPhpBtn').onclick=async()=>{
+        if(!validarTodo())return msg('Corrige errores','error');
+        try{msg('Enviando...');await enviar(cfg.urlPhp,preparar());limpiar();msg('Enviado','success');}
+        catch(e){msg(e.message,'error');}
+    };
 
-// Recuperar de localStorage
-const recuperarDatos = () => {
-    try {
-        const usuarios = JSON.parse(localStorage.getItem('usuariosTienda') || '[]');
-        
-        if (usuarios.length === 0) {
-            alert('No hay usuarios guardados.');
-            return;
-        }
-        
-        const ultimoUsuario = usuarios[usuarios.length - 1];
-        
-        Object.entries(ultimoUsuario).forEach(([clave, valor]) => {
-            const campo = document.querySelector(`#${clave}`);
-            if (campo) {
-                campo.value = valor;
-                setTimeout(() => validarCampo(clave), 100);
-            }
-        });
-        
-        alert('Datos recuperados correctamente de localStorage.');
-        console.log('Último usuario recuperado:', ultimoUsuario);
-    } catch (error) {
-        console.error('Error al recuperar datos:', error);
-        alert('Error al recuperar los datos.');
-    }
-};
+    q('#obtenerPhpBtn').onclick=async()=>{
+        try{msg('Solicitando...');const r=await fetch(cfg.urlPhp);poblar(await r.json());msg('OK');}
+        catch(e){msg(e.message,'error');}
+    };
 
-// 1. Obtener desde .json (GET .json)
-const obtenerDesdeJson = async () => {
-    try {
-        mostrarMensaje('Cargando datos desde JSON...', 'info');
-        
-        const respuesta = await fetch(serverConfig.jsonUrl);
-        
-        if (!respuesta.ok) {
-            throw new Error(`Error HTTP: ${respuesta.status}`);
-        }
-        
-        const datos = await respuesta.json();
-        
-        // Poblar formulario con datos recibidos
-        poblarFormularioConDatos(datos);
-        
-        mostrarMensaje('Datos cargados correctamente desde JSON', 'success');
-        
-    } catch (error) {
-        console.error('Error al obtener datos JSON:', error);
-        mostrarMensaje(`Error al cargar datos: ${error.message}`, 'error');
-    }
-};
+    q('#publicarDbBtn').onclick=async()=>{
+        if(!validarTodo())return msg('Corrige errores','error');
+        try{msg('Guardando BD...');const j=await enviar(cfg.urlBD,{action:'guardar',...preparar()});
+            if(!j.success)return msg(j.message,'error');limpiar();msg('Guardado BD','success');}
+        catch(e){msg(e.message,'error');}
+    };
 
-// 2. Publicar en .php (POST)
-const publicarEnPhp = async () => {
-    try {
-        // Validar formulario antes de enviar
-        if (!validarFormularioCompleto()) {
-            mostrarMensaje('Corrige los errores antes de enviar', 'error');
-            return;
-        }
-        
-        mostrarMensaje('Enviando datos al servidor PHP...', 'info');
-        
-        const datos = prepararDatosParaServidor();
-        
-        const respuesta = await fetch(serverConfig.phpUrl, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(datos)
-        });
-        
-        if (!respuesta.ok) {
-            throw new Error(`Error HTTP: ${respuesta.status}`);
-        }
-        
-        const resultado = await respuesta.json();
-        
-        // Limpiar formulario después del envío exitoso
-        limpiarFormulario();
-        
-        mostrarMensaje('Datos enviados correctamente al servidor PHP', 'success');
-        console.log('Respuesta del servidor:', resultado);
-        
-    } catch (error) {
-        console.error('Error al enviar datos a PHP:', error);
-        mostrarMensaje(`Error al enviar datos: ${error.message}`, 'error');
-    }
-};
+    q('#obtenerDbBtn').onclick=async()=>{
+        const d=dni.value.trim();if(!d)return msg('Ingresa DNI','error');
+        try{msg('Buscando...');const r=await fetch(`${cfg.urlBD}?dni=${d}`);const j=await r.json();
+            j.data?(poblar(j.data),msg('OK')):msg('No encontrado','error');}
+        catch(e){msg(e.message,'error');}
+    };
 
-// 3. Obtener desde .php (GET .php)
-const obtenerDesdePhp = async () => {
-    try {
-        mostrarMensaje('Solicitando datos desde PHP...', 'info');
-        
-        const respuesta = await fetch(serverConfig.phpUrl);
-        
-        if (!respuesta.ok) {
-            throw new Error(`Error HTTP: ${respuesta.status}`);
-        }
-        
-        const datos = await respuesta.json();
-        
-        // Poblar formulario con datos recibidos
-        poblarFormularioConDatos(datos);
-        
-        mostrarMensaje('Datos recibidos correctamente desde PHP', 'success');
-        
-    } catch (error) {
-        console.error('Error al obtener datos de PHP:', error);
-        mostrarMensaje(`Error al obtener datos: ${error.message}`, 'error');
-    }
-};
-
-// 4. Publicar base de datos (POST + SQL)
-const publicarEnBaseDatos = async () => {
-    try {
-        // Validar formulario antes de enviar
-        if (!validarFormularioCompleto()) {
-            mostrarMensaje('Corrige los errores antes de enviar', 'error');
-            return;
-        }
-        
-        mostrarMensaje('Guardando datos en base de datos...', 'info');
-        
-        const datos = prepararDatosParaServidor();
-        
-        const respuesta = await fetch(serverConfig.dbUrl, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                action: 'guardar',
-                ...datos
-            })
-        });
-        
-        if (!respuesta.ok) {
-            throw new Error(`Error HTTP: ${respuesta.status}`);
-        }
-        
-        const resultado = await respuesta.json();
-        
-        if (resultado.success) {
-            // Limpiar formulario después del envío exitoso
-            limpiarFormulario();
-            mostrarMensaje('Datos guardados correctamente en la base de datos', 'success');
-        } else {
-            throw new Error(resultado.message || 'Error desconocido del servidor');
-        }
-        
-        console.log('Respuesta del servidor:', resultado);
-        
-    } catch (error) {
-        console.error('Error al guardar en base de datos:', error);
-        mostrarMensaje(`Error al guardar datos: ${error.message}`, 'error');
-    }
-};
-
-// 5. Obtener base de datos (GET + SQL)
-const obtenerDesdeBaseDatos = async () => {
-    try {
-        const dni = document.querySelector('#dni').value.trim();
-        
-        if (!dni) {
-            mostrarMensaje('Ingresa un DNI para buscar en la base de datos', 'error');
-            return;
-        }
-        
-        mostrarMensaje(`Buscando datos para DNI: ${dni}...`, 'info');
-        
-        const respuesta = await fetch(`${serverConfig.dbUrl}?dni=${encodeURIComponent(dni)}`);
-        
-        if (!respuesta.ok) {
-            throw new Error(`Error HTTP: ${respuesta.status}`);
-        }
-        
-        const resultado = await respuesta.json();
-        
-        if (resultado.success && resultado.data) {
-            // Poblar formulario con datos recibidos
-            poblarFormularioConDatos(resultado.data);
-            mostrarMensaje('Datos recuperados correctamente de la base de datos', 'success');
-        } else {
-            mostrarMensaje(resultado.message || 'No se encontraron datos para ese DNI', 'error');
-        }
-        
-    } catch (error) {
-        console.error('Error al obtener datos de la base de datos:', error);
-        mostrarMensaje(`Error al obtener datos: ${error.message}`, 'error');
-    }
-};
-
-// Configurar eventos
-const configurarEventos = () => {
-    // Eventos para campos
-    [...campos, 'repetirPassword'].forEach(id => {
-        const campo = document.querySelector(`#${id}`);
-        campo.addEventListener('blur', () => validarCampo(id));
-        campo.addEventListener('input', () => campo.classList.remove('valid', 'invalid'));
-    });
-    
-    // Eventos para botones originales
-    botones.guardar.addEventListener('click', guardarDatos);
-    botones.recuperar.addEventListener('click', recuperarDatos);
-    
-    // Eventos para nuevos botones
-    document.querySelector('#obtenerJsonBtn').addEventListener('click', obtenerDesdeJson);
-    document.querySelector('#publicarPhpBtn').addEventListener('click', publicarEnPhp);
-    document.querySelector('#obtenerPhpBtn').addEventListener('click', obtenerDesdePhp);
-    document.querySelector('#publicarDbBtn').addEventListener('click', publicarEnBaseDatos);
-    document.querySelector('#obtenerDbBtn').addEventListener('click', obtenerDesdeBaseDatos);
-    
-    // Prevenir comportamiento por defecto del formulario
-    formulario.addEventListener('submit', (e) => e.preventDefault());
-};
-
-// Inicializar aplicación
-document.addEventListener('DOMContentLoaded', () => {
-    configurarEventos();
-    const usuarios = JSON.parse(localStorage.getItem('usuariosTienda') || '[]');
-    console.log(`Sistema inicializado. Usuarios cargados: ${usuarios.length}`);
-    console.log('Usuarios guardados:', usuarios);
+    f.onsubmit=e=>e.preventDefault();
 });

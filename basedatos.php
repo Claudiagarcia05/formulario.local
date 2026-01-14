@@ -5,199 +5,218 @@
     header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
     header('Access-Control-Allow-Headers: Content-Type');
 
-    // Manejar preflight requests para CORS
     if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
         exit(0);
     }
 
-    // CONFIGURACIÓN REAL DE BASE DE DATOS
-    $servername = "localhost";
-    $username = "usuario_tienda";
-    $password = "1979";
-    $dbname = "tienda_online";
+    $servidor = "localhost";
+    $usuario = "usuario_tienda";
+    $contrasena = "1979";
+    $basededatos = "tienda_online";
 
-    // Función para conectar a la base de datos
-    function conectarDB() {
-        global $servername, $username, $password, $dbname;
-        
-        $conn = new mysqli($servername, $username, $password, $dbname);
-        
-        if ($conn->connect_error) {
-            return [
-                'success' => false,
-                'message' => 'Error de conexión: ' . $conn->connect_error
-            ];
-        }
-        
-        return $conn;
+    $conexion = new mysqli($servidor, $usuario, $contrasena, $basededatos);
+
+    if ($conexion->connect_error) {
+        http_response_code(500);
+        echo json_encode([
+            'exito' => false,
+            'mensaje' => 'Error de conexión a la base de datos'
+        ]);
+        exit;
     }
 
-    // Función para crear la tabla si no existe
-    function crearTablaSiNoExiste($conn) {
-        $sql = "CREATE TABLE IF NOT EXISTS usuarios (
-            dni VARCHAR(9) PRIMARY KEY,
-            nombre VARCHAR(50) NOT NULL,
-            apellido VARCHAR(100) NOT NULL,
-            fecha_nacimiento VARCHAR(10) NOT NULL,
-            codigo_postal VARCHAR(5) NOT NULL,
-            email VARCHAR(100) NOT NULL,
-            telefono_fijo VARCHAR(9),
-            telefono_movil VARCHAR(9) NOT NULL,
-            tarjeta_credito VARCHAR(16) NOT NULL,
-            iban VARCHAR(24) NOT NULL,
-            contraseña VARCHAR(255) NOT NULL,
-            fecha_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )";
-        
-        if ($conn->query($sql) !== TRUE) {
-            return [
-                'success' => false,
-                'message' => 'Error creando tabla: ' . $conn->error
-            ];
-        }
-        
-        return ['success' => true];
-    }
-
-    // Procesar solicitud POST (guardar datos)
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        $input = json_decode(file_get_contents('php://input'), true);
+        $datos_json = file_get_contents('php://input');
+        $entrada = json_decode($datos_json, true);
         
-        if (!isset($input['action']) || $input['action'] !== 'guardar') {
+        if ($entrada === null) {
+            http_response_code(400);
             echo json_encode([
-                'success' => false,
-                'message' => 'Acción no válida'
+                'exito' => false,
+                'mensaje' => 'JSON inválido recibido'
             ]);
             exit;
         }
         
-        // Validar datos requeridos
-        $camposRequeridos = ['dni', 'nombre', 'apellido', 'fecha', 'cp', 'correo', 'móvil', 'tarjeta', 'iban', 'contraseña'];
-        foreach ($camposRequeridos as $campo) {
-            if (empty($input[$campo])) {
+        if (!isset($entrada['action']) || $entrada['action'] !== 'guardar') {
+            echo json_encode([
+                'exito' => false,
+                'mensaje' => 'Acción no válida'
+            ]);
+            exit;
+        }
+        
+        $campos_requeridos = ['nombre', 'apellido', 'dni', 'fecha', 'cp', 'correo', 'móvil', 'tarjeta', 'iban', 'contraseña'];
+        foreach ($campos_requeridos as $campo) {
+            if (!isset($entrada[$campo]) || empty($entrada[$campo])) {
                 echo json_encode([
-                    'success' => false,
-                    'message' => "Campo requerido faltante: $campo"
+                    'exito' => false,
+                    'mensaje' => "Falta el campo requerido: $campo"
                 ]);
                 exit;
             }
         }
         
-        $conn = conectarDB();
-        if (!is_object($conn) || isset($conn['success'])) {
-            echo json_encode($conn);
-            exit;
-        }
+        $dni = $entrada['dni'];
+        $nombre = $entrada['nombre'];
+        $apellido = $entrada['apellido'];
+        $fecha = $entrada['fecha'];
+        $cp = $entrada['cp'];
+        $correo = $entrada['correo'];
+        $telefono = $entrada['teléfono'] ?? '';
+        $movil = $entrada['móvil'];
+        $tarjeta = str_replace(' ', '', $entrada['tarjeta']);
+        $iban = str_replace(' ', '', $entrada['iban']);
+        $contrasena_usuario = $entrada['contraseña'];
         
-        // Crear tabla si no existe
-        $resultado = crearTablaSiNoExiste($conn);
-        if (!$resultado['success']) {
-            echo json_encode($resultado);
-            exit;
-        }
-        
-        // Preparar datos para inserción
-        $dni = $conn->real_escape_string($input['dni']);
-        $nombre = $conn->real_escape_string($input['nombre']);
-        $apellido = $conn->real_escape_string($input['apellido']);
-        $fecha = $conn->real_escape_string($input['fecha']);
-        $cp = $conn->real_escape_string($input['cp']);
-        $email = $conn->real_escape_string($input['correo']);
-        $telefono = $conn->real_escape_string($input['teléfono'] ?? '');
-        $movil = $conn->real_escape_string($input['móvil']);
-        $tarjeta = $conn->real_escape_string($input['tarjeta']);
-        $iban = $conn->real_escape_string($input['iban']);
-        $contraseña = password_hash($input['contraseña'], PASSWORD_DEFAULT);
-        
-        // Insertar o actualizar registro
-        $sql = "INSERT INTO usuarios (dni, nombre, apellido, fecha_nacimiento, codigo_postal, email, telefono_fijo, telefono_movil, tarjeta_credito, iban, contraseña) 
-                VALUES ('$dni', '$nombre', '$apellido', '$fecha', '$cp', '$email', '$telefono', '$movil', '$tarjeta', '$iban', '$contraseña')
-                ON DUPLICATE KEY UPDATE 
-                nombre = VALUES(nombre),
-                apellido = VALUES(apellido),
-                fecha_nacimiento = VALUES(fecha_nacimiento),
-                codigo_postal = VALUES(codigo_postal),
-                email = VALUES(email),
-                telefono_fijo = VALUES(telefono_fijo),
-                telefono_movil = VALUES(telefono_movil),
-                tarjeta_credito = VALUES(tarjeta_credito),
-                iban = VALUES(iban),
-                contraseña = VALUES(contraseña)";
-        
-        if ($conn->query($sql) === TRUE) {
+        try {
+            $sql_verificar = "SELECT dni FROM usuarios WHERE dni = ?";
+            $sentencia_verificar = $conexion->prepare($sql_verificar);
+            $sentencia_verificar->bind_param("s", $dni);
+            $sentencia_verificar->execute();
+            $sentencia_verificar->store_result();
+            $existe = $sentencia_verificar->num_rows > 0;
+            $sentencia_verificar->close();
+            
+            if ($existe) {
+                $sql = "UPDATE usuarios SET 
+                        nombre = ?, 
+                        apellido = ?, 
+                        fecha_nacimiento = ?, 
+                        codigo_postal = ?, 
+                        email = ?, 
+                        telefono_fijo = ?, 
+                        telefono_movil = ?, 
+                        tarjeta_credito = ?, 
+                        iban = ?, 
+                        contraseña = ? 
+                        WHERE dni = ?";
+                
+                $sentencia = $conexion->prepare($sql);
+                $sentencia->bind_param(
+                    "sssssssssss",
+                    $nombre,
+                    $apellido,
+                    $fecha,
+                    $cp,
+                    $correo,
+                    $telefono,
+                    $movil,
+                    $tarjeta,
+                    $iban,
+                    $contrasena_usuario,
+                    $dni
+                );
+                $accion = "actualizado";
+            } else {
+                $sql = "INSERT INTO usuarios (dni, nombre, apellido, fecha_nacimiento, codigo_postal, email, telefono_fijo, telefono_movil, tarjeta_credito, iban, contraseña) 
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                
+                $sentencia = $conexion->prepare($sql);
+                $sentencia->bind_param(
+                    "sssssssssss",
+                    $dni,
+                    $nombre,
+                    $apellido,
+                    $fecha,
+                    $cp,
+                    $correo,
+                    $telefono,
+                    $movil,
+                    $tarjeta,
+                    $iban,
+                    $contrasena_usuario
+                );
+                $accion = "guardado";
+            }
+            
+            if ($sentencia->execute()) {
+                echo json_encode([
+                    'exito' => true,
+                    'mensaje' => "Usuario $accion correctamente en la base de datos",
+                    'dni' => $dni,
+                    'accion' => $accion
+                ]);
+            } else {
+                throw new Exception("Error en la operación de base de datos");
+            }
+            
+            $sentencia->close();
+            
+        } catch (Exception $error) {
+            http_response_code(500);
             echo json_encode([
-                'success' => true,
-                'message' => 'Datos guardados correctamente en la base de datos'
-            ]);
-        } else {
-            echo json_encode([
-                'success' => false,
-                'message' => 'Error guardando datos: ' . $conn->error
+                'exito' => false,
+                'mensaje' => 'Error en el servidor: ' . $error->getMessage()
             ]);
         }
         
-        $conn->close();
         exit;
     }
 
-    // Procesar solicitud GET (obtener datos por DNI)
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         if (!isset($_GET['dni']) || empty($_GET['dni'])) {
             echo json_encode([
-                'success' => false,
-                'message' => 'DNI no proporcionado'
+                'exito' => false,
+                'mensaje' => 'Se requiere el parámetro DNI'
             ]);
             exit;
         }
         
         $dni = $_GET['dni'];
         
-        $conn = conectarDB();
-        if (!is_object($conn) || isset($conn['success'])) {
-            echo json_encode($conn);
-            exit;
-        }
+        $sql = "SELECT * FROM usuarios WHERE dni = ?";
+        $sentencia = $conexion->prepare($sql);
+        $sentencia->bind_param("s", $dni);
         
-        // Buscar usuario por DNI
-        $dni = $conn->real_escape_string($dni);
-        $sql = "SELECT * FROM usuarios WHERE dni = '$dni'";
-        $result = $conn->query($sql);
-        
-        if ($result && $result->num_rows > 0) {
-            $usuario = $result->fetch_assoc();
+        if ($sentencia->execute()) {
+            $resultado = $sentencia->get_result();
             
-            // Formatear datos para respuesta
-            $datos = [
-                "nombre" => $usuario['nombre'],
-                "apellido" => $usuario['apellido'],
-                "dni" => $usuario['dni'],
-                "fecha" => $usuario['fecha_nacimiento'],
-                "cp" => $usuario['codigo_postal'],
-                "correo" => $usuario['email'],
-                "teléfono" => $usuario['telefono_fijo'],
-                "móvil" => $usuario['telefono_movil'],
-                "tarjeta" => $usuario['tarjeta_credito'],
-                "iban" => $usuario['iban'],
-                "contraseña" => "" // No devolver la contraseña por seguridad
-            ];
-            
-            echo json_encode([
-                'success' => true,
-                'data' => $datos
-            ]);
+            if ($resultado->num_rows > 0) {
+                $usuario = $resultado->fetch_assoc();
+                
+                $datos_formateados = [
+                    "nombre" => $usuario['nombre'],
+                    "apellido" => $usuario['apellido'],
+                    "dni" => $usuario['dni'],
+                    "fecha" => $usuario['fecha_nacimiento'],
+                    "cp" => $usuario['codigo_postal'],
+                    "correo" => $usuario['email'],
+                    "teléfono" => $usuario['telefono_fijo'] ?? '',
+                    "móvil" => $usuario['telefono_movil'],
+                    "tarjeta" => $usuario['tarjeta_credito'],
+                    "iban" => $usuario['iban'],
+                    "contraseña" => $usuario['contraseña']
+                ];
+                
+                echo json_encode([
+                    'exito' => true,
+                    'mensaje' => 'Usuario encontrado',
+                    'datos' => $datos_formateados
+                ]);
+            } else {
+                echo json_encode([
+                    'exito' => false,
+                    'mensaje' => 'No se encontró usuario con ese DNI'
+                ]);
+            }
         } else {
             echo json_encode([
-                'success' => false,
-                'message' => 'No se encontró ningún usuario con ese DNI'
+                'exito' => false,
+                'mensaje' => 'Error en la consulta'
             ]);
         }
         
-        $conn->close();
+        $sentencia->close();
         exit;
     }
 
-    // Método no soportado
     http_response_code(405);
-    echo json_encode(['success' => false, 'message' => 'Método no permitido']);
+    echo json_encode([
+        'exito' => false,
+        'mensaje' => 'Método no permitido'
+    ]);
+
+    $conexion->close();
 
 ?>

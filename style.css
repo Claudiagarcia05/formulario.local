@@ -178,7 +178,6 @@ label {
     box-shadow: 0 6px 20px rgba(23, 162, 184, 0.4);
 }
 
-/* Mensajes de estado */
 .status-message {
     padding: 10px;
     margin: 10px 0;
@@ -205,7 +204,6 @@ label {
     border: 1px solid #bee5eb;
 }
 
-/* Indicador de fortaleza de contraseña */
 .strength-indicator {
     height: 4px;
     margin-top: 0.5rem;
